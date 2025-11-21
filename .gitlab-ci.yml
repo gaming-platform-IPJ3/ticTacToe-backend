@@ -1,9 +1,19 @@
 stages:
   - compile
+  - test
 
 compile-job:
   stage: compile
   image: eclipse-temurin:21-jdk-alpine
   script:
-    -  chmod +x gradlew
-    - ./gradlew build
+    - chmod +x gradlew
+    - ./gradlew compileJava
+
+test-job:
+  stage: test
+  image: eclipse-temurin:21-jdk-alpine
+  script:
+    - chmod +x gradlew
+    - ./gradlew test
+
+
