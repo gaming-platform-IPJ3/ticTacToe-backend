@@ -5,4 +5,5 @@ compile-job:
   stage: compile
   image: eclipse-temurin:25-jdk-alpine
   script:
+    -  chmod +x gradlew
     - ./gradlew compile
