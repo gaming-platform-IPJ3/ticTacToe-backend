@@ -6,4 +6,4 @@ compile-job:
   image: eclipse-temurin:21-jdk-alpine
   script:
     -  chmod +x gradlew
-    - ./gradlew compile
+    - ./gradlew build
