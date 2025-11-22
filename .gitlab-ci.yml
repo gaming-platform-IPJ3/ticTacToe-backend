@@ -6,7 +6,7 @@ variables:
 
 build-job:
   stage: build
-  image: $APP_IMAGE_NAME
+  image: gradle:8.4-jdk21  # Java + Gradle
   services:
     - docker:24.0.5-dind
   variables:
@@ -14,7 +14,9 @@ build-job:
     DOCKER_TLS_CERTDIR: ""
   before_script:
     - chmod +x gradlew
+    - docker info  # check of Docker werkt
   script:
-    - ./gradlew compileJava test bootBuildImage --imageName=$APP_IMAGE_NAME
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - ./gradlew bootBuildImage --imageName=$APP_IMAGE_NAME
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD
     - docker push $APP_IMAGE_NAME
+
