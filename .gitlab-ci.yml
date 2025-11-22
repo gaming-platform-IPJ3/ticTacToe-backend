@@ -25,7 +25,7 @@ test-job:
 
 package-job:
   stage: package
-  image: docker:24.0.5
+  image: declipse-temurin:21-jdk-alpine
   services:
     - docker:24.0.5-dind
   variables:
