@@ -25,6 +25,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+tasks.named<org.springframework.boot.gradle.tasks.bundling.BootBuildImage>("bootBuildImage") {
+    imageName.set("helloworld:latest")
+    builder.set("paketobuildpacks/builder:base")
+    environment.set(mapOf("BP_JVM_VERSION" to "17"))
+}
 tasks.withType<Test> {
     useJUnitPlatform()
 }

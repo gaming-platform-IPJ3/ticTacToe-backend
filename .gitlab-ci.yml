@@ -1,29 +1,38 @@
 stages:
   - compile
   - test
-  - print-variables
+  - package
+  - deploy
 
 variables:
-  DEFAULT_IMAGE_NAME: eclipse-temurin:21-jdk-alpine
+  APP_IMAGE_NAME: registry.example.com/myproject/helloworld:latest
+
 compile-job:
   stage: compile
-  image: $DEFAULT_IMAGE_NAME
+  image: $APP_IMAGE_NAME
   script:
     - chmod +x gradlew
     - ./gradlew compileJava
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 test-job:
   stage: test
-  image: $DEFAULT_IMAGE_NAME
+  image: $APP_IMAGE_NAME
   script:
     - chmod +x gradlew
     - ./gradlew test
 
-print-variables-job:
-  stage: print-variables
+package-job:
+  stage: package
+  image: docker:24.0.5  # Docker image om bootBuildImage te kunnen draaien
+  services:
+    - docker:24.0.5-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
   script:
-    - echo $CI_COMMIT_BRANCH
-    - echo $CI_DEFAULT_BRANCH
-    - echo $CI_PIPELINE_SOURCE
-
-
+    - chmod +x gradlew
+    - ./gradlew bootBuildImage --imageName=$APP_IMAGE_NAME
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $APP_IMAGE_NAME
