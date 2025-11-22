@@ -2,14 +2,14 @@ stages:
   - compile
   - test
   - package
-  - deploy
 
 variables:
   APP_IMAGE_NAME: registry.example.com/myproject/helloworld:latest
+  DEFAULT_IMAGE_NAME: eclipse-temurin:21-jdk-alpine
 
 compile-job:
   stage: compile
-  image: $APP_IMAGE_NAME
+  image: $DEFAULT_IMAGE_NAME
   script:
     - chmod +x gradlew
     - ./gradlew compileJava
@@ -18,14 +18,14 @@ compile-job:
 
 test-job:
   stage: test
-  image: $APP_IMAGE_NAME
+  image: $DEFAULT_IMAGE_NAME
   script:
     - chmod +x gradlew
     - ./gradlew test
 
 package-job:
   stage: package
-  image: docker:24.0.5  # Docker image om bootBuildImage te kunnen draaien
+  image: docker:24.0.5
   services:
     - docker:24.0.5-dind
   variables:
