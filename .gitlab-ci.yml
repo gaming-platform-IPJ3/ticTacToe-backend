@@ -2,7 +2,7 @@ stages:
   - build
 
 variables:
-  APP_IMAGE_NAME: registry.example.com/myproject/helloworld:latest
+  APP_IMAGE_NAME: docker.io/saif970/myproject/helloworld:latest
 
 build-job:
   stage: build
