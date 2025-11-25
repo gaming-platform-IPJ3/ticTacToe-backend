@@ -1,0 +1,6 @@
+POST http://localhost:8080/game
+Accept: application/json
+
+###
+GET http://localhost:8080/game/beedb355-341d-4d07-a3e1-6b6a926c6946
+Accept: application/json
