@@ -1,4 +1,4 @@
-package be.kdg.programmeren3.tic_tac_toe;
+package be.kdg.ipj3.tic_tac_toe;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
