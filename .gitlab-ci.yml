@@ -4,9 +4,8 @@ stages:
 
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  IMAGE_NAME: "$CI_REGISTRY_IMAGE:latest"
+  IMAGE_NAME: registry.gitlab.com/kdg-ti/integratieproject-j3/teams-25-26/team21/tictactoe/backend/helloworld:latest
 
-# Build stage: compileer en test de Gradle applicatie
 build:
   stage: build
   image: gradle:jdk21
@@ -17,18 +16,12 @@ build:
     paths:
       - build/libs/*.jar
 
-# Docker stage: gebruik bootBuildImage om image te maken en pushen
 docker_build:
   stage: docker
   image: gradle:jdk21
-  variables:
-    IMAGE_NAME: "$CI_REGISTRY_IMAGE:latest"
-  before_script:
-    - chmod +x ./gradlew
-    # Login bij GitLab registry
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
   script:
-    # BootBuildImage maakt en pusht de image rechtstreeks
+    - chmod +x ./gradlew
+    # BootBuildImage pusht image rechtstreeks naar GitLab Container Registry
     - ./gradlew bootBuildImage --imageName=$IMAGE_NAME --publishImage
   dependencies:
     - build
