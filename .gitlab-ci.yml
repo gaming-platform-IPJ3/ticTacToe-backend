@@ -21,18 +21,19 @@ build:
 
 docker_build:
   stage: docker
-  image: gradle:jdk21
+  image: docker:24.0.5
   services:
     - name: docker:24.0.5-dind
       command: ["--tls=false"]
   before_script:
+    # Install Java 21 and Gradle dependencies
+    - apk add --no-cache openjdk21 bash
     - chmod +x ./gradlew
-    # Install Docker CLI
-    - apt-get update && apt-get install -y docker.io
-    # Docker CLI is beschikbaar, nu login:
+    # Docker CLI is al beschikbaar in docker image, nu login:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
-    - ./gradlew bootBuildImage --imageName=$IMAGE_NAME
+    - ./gradlew bootBuildImage --imageName=$IMAGE_NAME --no-daemon
     - docker push $IMAGE_NAME
   dependencies:
     - build
+  timeout: 30m
