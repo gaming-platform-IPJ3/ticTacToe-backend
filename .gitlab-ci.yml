@@ -18,18 +18,20 @@ build:
   artifacts:
     paths:
       - build/libs/*.jar
+  except:
+    - merge_requests
 
 docker_build:
   stage: docker
-  image: docker:24.0.5
+  image: gradle:jdk21
   services:
     - name: docker:24.0.5-dind
       command: ["--tls=false"]
   before_script:
-    # Install Java 21 and Gradle dependencies
-    - apk add --no-cache openjdk21 bash
     - chmod +x ./gradlew
-    # Docker CLI is al beschikbaar in docker image, nu login:
+    # Install Docker CLI (alleen de CLI, niet de hele docker.io package)
+    - apt-get update -qq && apt-get install -y -qq docker.io > /dev/null
+    # Docker CLI is beschikbaar, nu login:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
     - ./gradlew bootBuildImage --imageName=$IMAGE_NAME --no-daemon
@@ -37,3 +39,5 @@ docker_build:
   dependencies:
     - build
   timeout: 30m
+  except:
+    - merge_requests
