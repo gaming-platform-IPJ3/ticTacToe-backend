@@ -30,6 +30,11 @@ dependencies {
 
 }
 
+tasks.named<org.springframework.boot.gradle.tasks.bundling.BootBuildImage>("bootBuildImage") {
+    imageName.set("registry.gitlab.com/kdg-ti/integratieproject-j3/teams-25-26/team21/tictactoe/backend/helloworld:latest")
+    builder.set("paketobuildpacks/builder-jammy-base")
+    environment.set(mapOf("BP_JVM_VERSION" to "21"))
+}
 tasks.withType<Test> {
     useJUnitPlatform()
 }
