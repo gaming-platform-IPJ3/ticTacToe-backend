@@ -26,11 +26,9 @@ docker_build:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""  # Disable TLS certs voor DinD
   before_script:
-    - apt-get update -y
-    - apt-get install -y docker.
+    - chmod +x ./gradlew
     # Login bij GitLab registry
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
-    - chmod +x ./gradlew
   script:
     # Push de image naar GitLab Container Registry
     - ./gradlew bootBuildImage --imageName=$IMAGE_NAME
