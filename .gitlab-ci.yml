@@ -4,12 +4,14 @@ stages:
 
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  APP_IMAGE_NAME: "$CI_REGISTRY_IMAGE/helloworld:latest"
-  IMAGE_NAME: "$CI_REGISTRY_IMAGE:latest"
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_TLS_CERTDIR: ""
+  IMAGE_NAME: "registry.gitlab.com/kdg-ti/integratieproject-j3/teams-25-26/team21/tictactoe/backend/helloworld:latest"
+
+image: gradle:jdk21
 
 build:
   stage: build
-  image: gradle:jdk21
   script:
     - chmod +x ./gradlew
     - ./gradlew clean build
@@ -19,23 +21,15 @@ build:
 
 docker_build:
   stage: docker
-  image: gradle:jdk21
   services:
     - name: docker:24.0.5-dind
       command: ["--tls=false"]
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
   before_script:
-    - apt-get update -y
-    - apt-get install -y bash
+    - chmod +x ./gradlew
+    # Docker CLI is beschikbaar, nu login:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
-    - chmod +x ./gradlew
-    - ./gradlew clean bootJar
-    - docker build -t "$APP_IMAGE_NAME" .
-    - docker push "$APP_IMAGE_NAME"
-    - ./gradlew bootBuildImage --imageName="$IMAGE_NAME"
-    - docker push "$IMAGE_NAME"
+    - ./gradlew bootBuildImage --imageName=$IMAGE_NAME
+    - docker push $IMAGE_NAME
   dependencies:
     - build
