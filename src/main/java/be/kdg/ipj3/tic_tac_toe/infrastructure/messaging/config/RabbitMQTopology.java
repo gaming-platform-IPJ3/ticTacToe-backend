@@ -10,51 +10,27 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQTopology {
     // Exchange names
-    public static final String GAME_EVENTS_EXCHANGE = "game-events";
+        public static final String GAME_EVENTS_EXCHANGE = "game-events";
 
-    public static final String GAME_START_QUEUE = "platform.game-start";
-    public static final String GAME_END_QUEUE = "platform.game-end";
+        public static final String TIC_TAC_TOE_START_QUEUE = "tictactoe.game-start";
+        public static final String TIC_TAC_TOE_START_ROUTING = "tictactoe.game.start";
 
-    public static final String GAME_START_ROUTING = "game.start";
-    public static final String GAME_END_ROUTING = "game.end";
+        @Bean
+        TopicExchange gameEventsExchange() {
+            return new TopicExchange(GAME_EVENTS_EXCHANGE);
+        }
 
-    // Exchange
-    @Bean
-    TopicExchange gameEventsExchange() {
-        return new TopicExchange(GAME_EVENTS_EXCHANGE);
-    }
+        @Bean
+        Queue ticTacToeStartQueue() {
+            return new Queue(TIC_TAC_TOE_START_QUEUE, true);
+        }
 
-    // Queues
-    @Bean
-    Queue gameStartQueue() {
-        return new Queue(GAME_START_QUEUE, true);
-    }
-
-    @Bean
-    Queue gameEndQueue() {
-        return new Queue(GAME_END_QUEUE, true);
-    }
-
-    // Bindings
-    @Bean
-    Binding gameStartBinding(
-            Queue gameStartQueue,
-            TopicExchange gameEventsExchange
-    ) {
-        return BindingBuilder
-                .bind(gameStartQueue)
-                .to(gameEventsExchange)
-                .with(GAME_START_ROUTING);
-    }
-
-    @Bean
-    Binding gameEndBinding(
-            Queue gameEndQueue,
-            TopicExchange gameEventsExchange
-    ) {
-        return BindingBuilder
-                .bind(gameEndQueue)
-                .to(gameEventsExchange)
-                .with(GAME_END_ROUTING);
-    }
+        @Bean
+        Binding ticTacToeStartBinding(Queue ticTacToeStartQueue,
+                                      TopicExchange gameEventsExchange) {
+            return BindingBuilder
+                    .bind(ticTacToeStartQueue)
+                    .to(gameEventsExchange)
+                    .with(TIC_TAC_TOE_START_ROUTING);
+        }
 }
