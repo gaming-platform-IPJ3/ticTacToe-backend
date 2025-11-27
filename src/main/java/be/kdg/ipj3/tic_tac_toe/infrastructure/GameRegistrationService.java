@@ -1,4 +1,4 @@
-package be.kdg.ipj3.tic_tac_toe.application;
+package be.kdg.ipj3.tic_tac_toe.infrastructure;
 
 import be.kdg.ipj3.tic_tac_toe.api.GameRegistrationDto;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +32,16 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
     @Override
     public void onApplicationEvent(ApplicationReadyEvent event) {
         log.info("Application ready - attempting to register with platform...");
-        registerWithPlatform();
+
+        new Thread(() -> {
+            try {
+                registerWithPlatform();
+            } catch (Exception e) {
+                log.warn("⚠️  Could not register with platform: {}", e.getMessage());
+                log.warn("⚠️  Game will run independently. Platform features may be unavailable.");
+                log.debug("Registration error details", e);
+            }
+        }).start();
     }
 
     private void registerWithPlatform() {

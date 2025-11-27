@@ -18,3 +18,4 @@ public class GameRegistrationDto {
     private String description;
     private String url;
 }
+//aanpassen naar record
