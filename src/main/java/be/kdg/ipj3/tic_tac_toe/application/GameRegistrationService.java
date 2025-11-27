@@ -1,0 +1,62 @@
+package be.kdg.ipj3.tic_tac_toe.application;
+
+import be.kdg.ipj3.tic_tac_toe.api.GameRegistrationDto;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationListener;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+import java.util.UUID;
+
+@Component
+@Slf4j
+public class GameRegistrationService implements ApplicationListener<ApplicationReadyEvent> {
+
+    @Value("${platform.url}")
+    private String platformUrl;
+
+    @Value("${game.url}")
+    private String gameUrl;
+
+    @Value("${game.frontend.url}")
+    private String gameFrontendUrl;
+
+    private final RestClient restClient;
+
+    public GameRegistrationService(RestClient.Builder builder) {
+        this.restClient = builder.build();
+    }
+
+    @Override
+    public void onApplicationEvent(ApplicationReadyEvent event) {
+        log.info("Application ready - attempting to register with platform...");
+        registerWithPlatform();
+    }
+
+    private void registerWithPlatform() {
+        GameRegistrationDto registration = GameRegistrationDto.builder()
+                .id(UUID.randomUUID().toString())
+                .name("Tic Tac Toe")
+                .category("Strategy")
+                .players("2")
+                .image("https://upload.wikimedia.org/wikipedia/commons/3/32/Tic_tac_toe.svg")
+                .description("Classic 3x3 grid game where players try to get three in a row")
+                .url(gameFrontendUrl)
+                .build();
+
+        String registrationEndpoint = platformUrl + "/api/games/register";
+        log.info("Registering with platform at: {}", registrationEndpoint);
+
+        restClient.post()
+                .uri(registrationEndpoint)
+                .body(registration)
+                .retrieve()
+                .toBodilessEntity();
+
+        log.info("✅ Successfully registered Tic-Tac-Toe with platform");
+        log.info("   Game ID: {}", registration.getId());
+        log.info("   Game URL: {}", registration.getUrl());
+    }
+}
