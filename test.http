@@ -1,6 +1,45 @@
-POST http://localhost:8080/game
+### Create a new game vs AI
+POST http://localhost:8081/create-game-vs-ai
+Content-Type: application/json
+
+{
+  "playerId": "5d2a8e59-1a8f-4e17-b6c7-8c758b6fb200",
+  "playerName": "Alice",
+  "sessionId": "2f6e57a4-0d53-45d7-b7b3-a173f8d4a892"
+}
+
+### Get an existing game by id
+GET http://localhost:8081/game/6f807a39-6f22-445f-baec-f4a3db118134
 Accept: application/json
 
-###
-GET http://localhost:8080/game/beedb355-341d-4d07-a3e1-6b6a926c6946
+### Make moves on the game (X then O)
+POST http://localhost:8081/game/6f807a39-6f22-445f-baec-f4a3db118134/move
+Content-Type: application/json
 Accept: application/json
+
+{
+  "playerId": "5d2a8e59-1a8f-4e17-b6c7-8c758b6fb200",
+  "row": 0,
+  "col": 0
+}
+
+### Fetch game after move
+GET http://localhost:8081/game/6f807a39-6f22-445f-baec-f4a3db118134
+Accept: application/json
+
+### Try an O move (replace with actual O player id from create response)
+POST http://localhost:8081/game/6f807a39-6f22-445f-baec-f4a3db118134/move
+Content-Type: application/json
+Accept: application/json
+
+{
+  "playerId": "d3ae400f-3e2b-4777-a1b2-a1baeee683e3",
+  "row": 0,
+  "col": 1
+}
+
+### Fetch game to see state
+GET http://localhost:8081/game/d3ae400f-3e2b-4777-a1b2-a1baeee683e3
+Accept: application/json
+
+### Note: AI payload is auto-sent after each move; check AI service logs.

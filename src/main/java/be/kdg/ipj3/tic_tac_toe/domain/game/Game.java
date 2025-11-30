@@ -18,14 +18,16 @@ public class Game {
     private Board board;
     private GameStatus status;
     private PlayerSymbol nextToMove;
+    private SessionId sessionId;
 
-    public Game(Player playerX, Player playerO) {
+    public Game(Player playerX, Player playerO, SessionId sessionId) {
         this.id = new GameId(UUID.randomUUID());
         this.playerX = playerX.getId();
         this.playerO = playerO.getId();
         this.board = Board.empty();
         this.status = GameStatus.IN_PROGRESS;
         this.nextToMove = PlayerSymbol.X;
+        this.sessionId = sessionId;
     }
 
     public GameId getId() {
@@ -42,6 +44,14 @@ public class Game {
 
     public PlayerSymbol getNextToMove() {
         return nextToMove;
+    }
+
+    public PlayerId getPlayerXId() {
+        return playerX;
+    }
+
+    public PlayerId getPlayerOId() {
+        return playerO;
     }
 
     public void makeMove(PlayerId player, Position pos) {
