@@ -1,41 +1,106 @@
+#stages:
+#  - build
+#  - docker
+#
+#variables:
+#  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+#  DOCKER_HOST: "tcp://docker:2375"
+#  DOCKER_TLS_CERTDIR: ""
+#  IMAGE_NAME: "registry.gitlab.com/kdg-ti/integratieproject-j3/teams-25-26/team21/tictactoe/backend/helloworld:latest"
+#
+#image: gradle:jdk21
+#
+#build:
+#  stage: build
+#  script:
+#    - chmod +x ./gradlew
+#    - ./gradlew clean build
+#  artifacts:
+#    paths:
+#      - build/libs/*.jar
+#
+#docker_build:
+#  stage: docker
+#  image: gradle:jdk21
+#  services:
+#    - name: docker:24.0.5-dind
+#      command: ["--tls=false"]
+#  before_script:
+#    - chmod +x ./gradlew
+#    # Install Docker CLI (alleen de CLI, niet de hele docker.io package)
+#    - apt-get update -qq && apt-get install -y -qq docker.io > /dev/null
+#    # Docker CLI is beschikbaar, nu login:
+#    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+#  script:
+#    - ./gradlew bootBuildImage --imageName=$IMAGE_NAME --no-daemon
+#    - docker push $IMAGE_NAME
+#  dependencies:
+#    - build
+#  timeout: 30m
+#  except:
+#    - merge_requests
+
+image: gradle:8.10-jdk21
+
 stages:
   - build
+  - test
   - docker
 
 variables:
-  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-  DOCKER_HOST: "tcp://docker:2375"
-  DOCKER_TLS_CERTDIR: ""
-  IMAGE_NAME: "registry.gitlab.com/kdg-ti/integratieproject-j3/teams-25-26/team21/tictactoe/backend/helloworld:latest"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
-image: gradle:jdk21
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .gradle/
+    - build/
 
 build:
   stage: build
   script:
-    - chmod +x ./gradlew
-    - ./gradlew clean build
+    - gradle clean build -x test --no-daemon
   artifacts:
     paths:
       - build/libs/*.jar
+    expire_in: 1 hour
+  only:
+    - main
+    - develop
+    - merge_requests
 
-docker_build:
-  stage: docker
-  image: gradle:jdk21
-  services:
-    - name: docker:24.0.5-dind
-      command: ["--tls=false"]
-  before_script:
-    - chmod +x ./gradlew
-    # Install Docker CLI (alleen de CLI, niet de hele docker.io package)
-    - apt-get update -qq && apt-get install -y -qq docker.io > /dev/null
-    # Docker CLI is beschikbaar, nu login:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+test:
+  stage: test
   script:
-    - ./gradlew bootBuildImage --imageName=$IMAGE_NAME --no-daemon
-    - docker push $IMAGE_NAME
+    - gradle test --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: build/test-results/test/TEST-*.xml
+  only:
+    - main
+    - develop
+    - merge_requests
+
+docker:
+  image: docker:24.0.5-cli
+  stage: docker
+  services:
+    - docker:24.0.5-dind
   dependencies:
     - build
-  timeout: 30m
-  except:
-    - merge_requests
+  variables:
+    IMAGE_LATEST: $CI_REGISTRY_IMAGE:latest
+    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+  script:
+    - docker build -t $IMAGE_TAG -t $IMAGE_LATEST .
+    - docker push $IMAGE_TAG
+    - docker push $IMAGE_LATEST
+    - echo "Docker image pushed:"
+    - echo "  - $IMAGE_TAG"
+    - echo "  - $IMAGE_LATEST"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "develop"
