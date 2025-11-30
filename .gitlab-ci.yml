@@ -90,21 +90,16 @@ docker:
   dependencies:
     - build
   variables:
-    # Gebruik $CI_REGISTRY_IMAGE die automatisch correct is voor dit project
     IMAGE_LATEST: $CI_REGISTRY_IMAGE:latest
     IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
   before_script:
-    - echo "Registry: $CI_REGISTRY"
-    - echo "Image: $CI_REGISTRY_IMAGE"
-    - echo "User: $CI_REGISTRY_USER"
+    - echo "Logging in to $CI_REGISTRY"
     - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
   script:
+    - echo "Building image $IMAGE_TAG"
     - docker build -t $IMAGE_TAG -t $IMAGE_LATEST .
     - docker push $IMAGE_TAG
     - docker push $IMAGE_LATEST
-    - echo "Docker image pushed successfully:"
-    - echo "  - $IMAGE_TAG"
-    - echo "  - $IMAGE_LATEST"
+    - echo "Docker images pushed - $IMAGE_TAG and $IMAGE_LATEST"
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
-    - if: $CI_COMMIT_BRANCH == "develop"
