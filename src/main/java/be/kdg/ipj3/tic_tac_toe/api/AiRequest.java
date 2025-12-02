@@ -7,6 +7,6 @@ public record AiRequest(BoardDimensions boardDimensions,
                         CurrentPlayer currentPlayer,
                         int turnNumber,
                         List<LegalAction> legalActions,
-                        AiStatus gameStatus) {
+                        GameStatusDto gameStatus) {
 }
 

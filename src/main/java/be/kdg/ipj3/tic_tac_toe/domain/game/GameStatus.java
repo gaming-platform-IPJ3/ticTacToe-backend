@@ -4,9 +4,10 @@ public enum GameStatus {
     IN_PROGRESS,
     X_WON,
     O_WON,
-    DRAW;
+    DRAW,
+    CANCELLED;
 
     public boolean isFinished() {
-        return this == X_WON || this == O_WON || this == DRAW;
+        return this == X_WON || this == O_WON || this == DRAW || this == CANCELLED;
     }
 }

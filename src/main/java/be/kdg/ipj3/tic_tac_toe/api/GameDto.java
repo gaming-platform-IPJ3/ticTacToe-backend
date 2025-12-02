@@ -2,10 +2,16 @@ package be.kdg.ipj3.tic_tac_toe.api;
 
 import be.kdg.ipj3.tic_tac_toe.domain.board.Position;
 import be.kdg.ipj3.tic_tac_toe.domain.game.Game;
-import be.kdg.ipj3.tic_tac_toe.domain.game.GameStatus;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
 
-public record GameDto(int[][] board, int player, String status, int winner) {
+public record GameDto(
+        int[][] board,
+        int player,
+        String status,
+        int winner,
+        String playerXId,
+        String playerOId
+) {
     public static GameDto from(Game game) {
         int[][] grid = new int[3][3];
         for (int r = 0; r < 3; r++) {
@@ -23,8 +29,16 @@ public record GameDto(int[][] board, int player, String status, int winner) {
         int winnerEncoded = switch (game.getStatus()) {
             case X_WON -> 1;
             case O_WON -> -1;
-            default -> 0; // IN_PROGRESS or DRAW
+            default -> 0;
         };
-        return new GameDto(grid, currentPlayer, game.getStatus().name(), winnerEncoded);
+
+        return new GameDto(
+                grid,
+                currentPlayer,
+                game.getStatus().name(),
+                winnerEncoded,
+                game.getPlayerX().id().toString(),
+                game.getPlayerO().id().toString()
+        );
     }
 }

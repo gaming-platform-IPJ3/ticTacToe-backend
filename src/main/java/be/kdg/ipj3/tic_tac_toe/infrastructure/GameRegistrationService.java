@@ -17,8 +17,8 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
     @Value("${platform.url}")
     private String platformUrl;
 
-    @Value("${game.url}")
-    private String gameUrl;
+    @Value("${game.backend.url}")
+    private String gameBackendUrl;
 
     @Value("${game.frontend.url}")
     private String gameFrontendUrl;
@@ -52,11 +52,15 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
                 .players("2")
                 .image("https://upload.wikimedia.org/wikipedia/commons/3/32/Tic_tac_toe.svg")
                 .description("Classic 3x3 grid game where players try to get three in a row")
-                .url(gameFrontendUrl)
+                .backendUrl(gameBackendUrl)
+                .frontendUrl(gameFrontendUrl)
+                .hasAiMode(true)
                 .build();
 
         String registrationEndpoint = platformUrl + "/api/games/register";
         log.info("Registering with platform at: {}", registrationEndpoint);
+        log.info("   Game Frontend URL: {}", gameFrontendUrl);
+        log.info("   Game Backend URL: {}", gameBackendUrl);
 
         restClient.post()
                 .uri(registrationEndpoint)
@@ -66,6 +70,6 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
 
         log.info("✅ Successfully registered Tic-Tac-Toe with platform");
         log.info("   Game ID: {}", registration.getId());
-        log.info("   Game URL: {}", registration.getUrl());
+        log.info("   URL that platform will use: {}", registration.getFrontendUrl());
     }
 }

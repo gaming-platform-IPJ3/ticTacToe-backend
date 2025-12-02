@@ -16,6 +16,8 @@ public class GameRegistrationDto {
     private String players;
     private String image;
     private String description;
-    private String url;
+    private String backendUrl;
+    private String frontendUrl;
+    private boolean hasAiMode;
 }
 //aanpassen naar record
