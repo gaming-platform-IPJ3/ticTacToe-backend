@@ -1,0 +1,23 @@
+###
+PUT http://localhost:8000/mcts/config
+Content-Type: application/json
+
+{
+  "iterations": 1000,
+  "exploration": 1.5
+}
+
+
+###
+POST http://localhost:8000/ai-move
+Content-Type: application/json
+
+{
+  "boardState": [
+    ["1", "1", "-1"],
+    ["-1", "-1", "1"],
+    ["0", "0", "0"]
+  ],
+  "currentPlayer": "-1"
+}
+

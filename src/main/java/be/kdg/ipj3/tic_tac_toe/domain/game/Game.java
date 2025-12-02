@@ -6,11 +6,14 @@ import be.kdg.ipj3.tic_tac_toe.domain.board.Position;
 import be.kdg.ipj3.tic_tac_toe.domain.player.Player;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerId;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
+import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
+import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 
 import java.util.UUID;
 
 @AggregateRoot
+@Getter
 public class Game {
     private GameId id;
     private final PlayerId playerX;
@@ -18,30 +21,31 @@ public class Game {
     private Board board;
     private GameStatus status;
     private PlayerSymbol nextToMove;
+    private SessionId sessionId;
+    private final boolean isAiMode;
 
-    public Game(Player playerX, Player playerO) {
+    public Game(Player playerX, Player playerO, SessionId sessionId) {
         this.id = new GameId(UUID.randomUUID());
         this.playerX = playerX.getId();
         this.playerO = playerO.getId();
         this.board = Board.empty();
         this.status = GameStatus.IN_PROGRESS;
         this.nextToMove = PlayerSymbol.X;
+        this.sessionId = sessionId;
+        this.isAiMode = playerO.getType() == PlayerType.AI || playerX.getType() == PlayerType.AI;
+
     }
 
-    public GameId getId() {
-        return id;
-    }
-
-    public Board getBoard() {
-        return board;
-    }
-
-    public GameStatus getStatus() {
-        return status;
-    }
-
-    public PlayerSymbol getNextToMove() {
-        return nextToMove;
+    public Game(GameId id, PlayerId playerX, PlayerId playerO, SessionId sessionId,
+                Board board, GameStatus status, PlayerSymbol nextToMove, boolean isAiMode) {
+        this.id = id;
+        this.playerX = playerX;
+        this.playerO = playerO;
+        this.sessionId = sessionId;
+        this.board = board;
+        this.status = status;
+        this.nextToMove = nextToMove;
+        this.isAiMode = isAiMode;
     }
 
     public void makeMove(PlayerId player, Position pos) {
@@ -73,5 +77,9 @@ public class Game {
         if (nextToMove == PlayerSymbol.O && !playerO.equals(player)) {
             throw new IllegalMoveException("It's O's turn");
         }
+    }
+
+    public void close() {
+        this.status = GameStatus.CANCELLED;
     }
 }
