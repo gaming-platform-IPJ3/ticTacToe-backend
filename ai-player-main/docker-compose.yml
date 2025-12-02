@@ -1,0 +1,99 @@
+name: IntegratieProject_J3
+
+services:
+  ai_postgres:
+    image: pgvector/pgvector:pg17
+    restart: always
+    environment:
+      POSTGRES_USER: 'user'
+      POSTGRES_PASSWORD: 'password'
+      POSTGRES_DB: 'postgres'
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - '5434:5432'
+    networks:
+      - backend
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../init-scripts/sql:/docker-entrypoint-initdb.d/
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U user -d postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  tensorboard:
+    image: tensorflow/tensorflow:latest
+    container_name: ai_tensorboard
+    command: tensorboard --logdir /logs --host 0.0.0.0
+    volumes:
+      - ./logs:/logs/player
+      - ../Chatbot/logs:/logs/chatbot
+      - ../recommendationsystem/logs:/logs/recsys
+    ports:
+      - "6006:6006"
+    networks:
+      - backend
+
+  ai_player:
+    container_name: ai_player
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/code/app
+      - ./config:/code/config
+      - ./logs:/code/logs
+    environment:
+      - DATABASE_URL=postgresql://user:password@ai_postgres:5432/postgres
+    depends_on:
+      ai_postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  chatbot:
+    build:
+      context: ../Chatbot
+      dockerfile: Dockerfile
+    container_name: ai_chatbot
+    ports:
+      - "8001:8000"
+    volumes:
+      - ../Chatbot/app:/code/app
+      - ../Chatbot/config:/code/config
+      - ../Chatbot/logs:/code/logs
+    environment:
+      - DATABASE_URL=postgresql://user:password@ai_postgres:5432/postgres
+    depends_on:
+      - ai_postgres
+    networks:
+      - backend
+
+  recommendation:
+    build:
+      context: ../recommendationsystem
+      dockerfile: Dockerfile
+    container_name: ai_recommendation
+    ports:
+      - "8002:8000"
+    volumes:
+      - ../recommendationsystem/app:/code/app
+      - ../recommendationsystem/config:/code/config
+      - ../recommendationsystem/logs:/code/logs
+    environment:
+      - DATABASE_URL=postgresql://user:password@ai_postgres:5432/postgres
+    depends_on:
+      - ai_postgres
+    networks:
+      - backend
+
+networks:
+  backend:
+    name: backend
+    driver: bridge
+
+volumes:
+  postgres_data:
