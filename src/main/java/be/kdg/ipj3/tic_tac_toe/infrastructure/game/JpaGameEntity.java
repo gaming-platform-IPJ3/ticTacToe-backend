@@ -25,9 +25,8 @@ public class JpaGameEntity {
     @Column(name = "session_id", nullable = false)
     private UUID sessionId;
 
-    // Board state als JSON string (3x3 grid)
     @Column(name = "board_state", length = 500)
-    private String boardState;  // "[1,0,-1,0,1,0,0,-1,0]" format
+    private String boardState;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)

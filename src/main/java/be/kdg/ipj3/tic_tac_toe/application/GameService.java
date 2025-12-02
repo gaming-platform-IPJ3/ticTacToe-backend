@@ -1,7 +1,6 @@
 package be.kdg.ipj3.tic_tac_toe.application;
 
-import be.kdg.ipj3.tic_tac_toe.api.AiMoveRequest;
-import be.kdg.ipj3.tic_tac_toe.api.AiMoveResponse;
+import be.kdg.ipj3.tic_tac_toe.api.*;
 import be.kdg.ipj3.tic_tac_toe.domain.board.Position;
 import be.kdg.ipj3.tic_tac_toe.domain.game.*;
 import be.kdg.ipj3.tic_tac_toe.domain.player.Player;
@@ -13,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.ArrayList;
 import java.util.UUID;
 
 @Slf4j
@@ -20,14 +20,11 @@ import java.util.UUID;
 public class GameService {
 
     private final GameRepository gameRepository;
-    private final RestTemplate restTemplate;
+    private final AiService aiService;
 
-    @Value("${ai.service.url:http://localhost:8081}")
-    private String aiServiceUrl;
-
-    public GameService(GameRepository gameRepository) {
+    public GameService(GameRepository gameRepository, AiService aiService) {
         this.gameRepository = gameRepository;
-        this.restTemplate = new RestTemplate();
+        this.aiService = aiService;
     }
 
     public Game createGame(Player x, Player o, SessionId sessionId) {
@@ -50,10 +47,6 @@ public class GameService {
         log.info("✅ Game created: id={}, playerX={}, playerO={}, aiMode={}",
                 game.getId().id(), x.getId().id(), o.getId().id(), o.getType() == PlayerType.AI);
 
-        // Als AI speelt als X (begint), maak direct een AI move
-        if (game.isAiMode() && o.getType() == PlayerType.AI && game.getNextToMove() == PlayerSymbol.X) {
-            game = makeAiMove(game);
-        }
         return game;
     }
 
@@ -73,7 +66,6 @@ public class GameService {
 
         log.info("✅ Human move saved: game={}, position=({},{})", id, pos.row(), pos.col());
 
-        // Als het spel nog bezig is en de volgende speler een AI is, laat AI een zet maken
         if (!game.getStatus().isFinished() && game.isAiMode()) {
             game = makeAiMove(game);
         }
@@ -84,30 +76,18 @@ public class GameService {
     private Game makeAiMove(Game game) {
         try {
             log.info("🤖 Requesting AI move for game: {}", game.getId().id());
+            AiRequest request = buildAiRequest(game);
+            AiMoveResponse move = aiService.requestAiMove(request);
 
-            // Build het SIMPELE contract volgens IAI document
-            AiMoveRequest request = buildSimpleAiRequest(game);
 
-            String aiEndpoint = aiServiceUrl + "/api/tictactoe/ai-move";
-            AiMoveResponse response = restTemplate.postForObject(
-                    aiEndpoint,
-                    request,
-                    AiMoveResponse.class
-            );
 
-            if (response == null) {
-                log.error("❌ AI service returned null response");
-                return game;
-            }
+            log.info("✅ AI chose move: bestmove= {}, row={}, col={}", move.best_move(), move.row(), move.col());
 
-            log.info("✅ AI chose move: row={}, col={}", response.row(), response.col());
-
-            // Bepaal welke speler de AI is
             PlayerId aiPlayerId = game.getNextToMove() == PlayerSymbol.O
                     ? game.getPlayerO()
                     : game.getPlayerX();
 
-            game.makeMove(aiPlayerId, new Position(response.row(), response.col()));
+            game.makeMove(aiPlayerId, new Position(move.row(), move.col()));
             gameRepository.save(game);
 
             log.info("✅ AI move applied and saved");
@@ -119,31 +99,63 @@ public class GameService {
         return game;
     }
 
-    /**
-     * Bouwt het SIMPELE AI request volgens IAI contract voor Tic Tac Toe:
-     * - boardState: 1 = human, 0 = empty, -1 = AI
-     * - currentPlayer: "1" = human, "-1" = AI
-     */
-    private AiMoveRequest buildSimpleAiRequest(Game game) {
+    private AiRequest buildAiRequest(Game game) {
         int[][] boardState = new int[3][3];
 
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
                 PlayerSymbol symbol = game.getBoard().getSymbolAt(new Position(r, c));
                 if (symbol == null) {
-                    boardState[r][c] = 0;  // Empty
+                    boardState[r][c] = 0;
                 } else {
-                    // X = human (1), O = AI (-1)
-                    // Of andersom afhankelijk van setup
+
                     boardState[r][c] = (symbol == PlayerSymbol.X) ? 1 : -1;
                 }
             }
         }
 
-        // currentPlayer: "1" voor X, "-1" voor O
-        String currentPlayer = (game.getNextToMove() == PlayerSymbol.X) ? "1" : "-1";
+        var legalActions = new ArrayList<LegalAction>();
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                if (boardState[r][c] == 0) {
+                    legalActions.add(new LegalAction(r, c));
+                }
+            }
+        }
 
-        return new AiMoveRequest(boardState, currentPlayer);
+        String outcome = null;
+        switch (game.getStatus()) {
+            case X_WON -> outcome = "X_WON";
+            case O_WON -> outcome = "O_WON";
+            case DRAW -> outcome = "DRAW";
+            case IN_PROGRESS -> outcome = null;
+        }
+        GameStatusDto gameStatus = new GameStatusDto(game.getStatus() == GameStatus.IN_PROGRESS, outcome);
+
+
+        int filled = 0;
+        for (int[] row : boardState) {
+            for (int cell : row) {
+                if (cell != 0) filled++;
+            }
+        }
+        int turnNumber = filled + (game.getStatus().isFinished() ? 0 : 1);
+
+
+        PlayerSymbol next = game.getNextToMove();
+        CurrentPlayer currentPlayer = new CurrentPlayer(
+                (next == PlayerSymbol.X ? game.getPlayerX() : game.getPlayerO()).id(),
+                next == PlayerSymbol.X ? "X" : "O"
+        );
+
+        return new AiRequest(
+                new BoardDimensions(3, 3),
+                boardState,
+                currentPlayer,
+                turnNumber,
+                legalActions,
+                gameStatus
+        );
     }
 
     public void closeGame(UUID id) {

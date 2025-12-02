@@ -7,7 +7,6 @@ public record CreateLocalGameRequest(
         String playerId,
         String playerName
 ) {
-    // Helper methods for conversion
     public UUID getSessionIdAsUuid() {
         return UUID.fromString(sessionId);
     }

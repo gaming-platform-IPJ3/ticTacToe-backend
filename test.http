@@ -43,3 +43,16 @@ GET http://localhost:8081/game/d3ae400f-3e2b-4777-a1b2-a1baeee683e3
 Accept: application/json
 
 ### Note: AI payload is auto-sent after each move; check AI service logs.
+
+###
+POST http://localhost:8000/api/tictactoe/ai-move
+Content-Type: application/json
+
+{
+  "boardState": [
+    ["1", "1", "-1"],
+    ["-1", "-1", "1"],
+    ["0", "0", "0"]
+  ],
+  "currentPlayer": "-1"
+}
