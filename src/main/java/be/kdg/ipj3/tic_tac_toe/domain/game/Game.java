@@ -22,14 +22,18 @@ public class Game {
     private GameId id;
     private final PlayerId playerX;
     private final PlayerId playerO;
+    private final PlayerType playerXType;
+    private final PlayerType playerOType;
     private Board board;
     private GameStatus status;
     private PlayerSymbol nextToMove;
     private SessionId sessionId;
     private final boolean isAiMode;
-    private int movesCount=0;
-    private final PlayerType playerXType;
-    private final PlayerType playerOType;
+    private int movesCount = 0;
+
+    private final List<Object> domainEvents = new ArrayList<>();
+
+
 
     public Game(Player playerX, Player playerO, SessionId sessionId) {
         this.id = new GameId(UUID.randomUUID());
@@ -37,6 +41,8 @@ public class Game {
         this.playerO = playerO.getId();
         this.board = Board.empty();
         this.status = GameStatus.IN_PROGRESS;
+        this.playerXType = playerX.getType();
+        this.playerOType = playerO.getType();
         this.nextToMove = PlayerSymbol.X;
         this.sessionId = sessionId;
         this.isAiMode = playerO.getType() == PlayerType.AI || playerX.getType() == PlayerType.AI;
@@ -44,17 +50,27 @@ public class Game {
     }
 
     public Game(GameId id, PlayerId playerX, PlayerId playerO, SessionId sessionId,
-                Board board, GameStatus status, PlayerSymbol nextToMove, boolean isAiMode) {
+                Board board, GameStatus status, PlayerSymbol nextToMove, boolean isAiMode,
+                PlayerType playerXType, PlayerType playerOType, int movesCount) {
         this.id = id;
         this.playerX = playerX;
         this.playerO = playerO;
+        this.playerXType = playerXType;
+        this.playerOType = playerOType;
         this.sessionId = sessionId;
         this.board = board;
         this.status = status;
         this.nextToMove = nextToMove;
         this.isAiMode = isAiMode;
+        this.movesCount = movesCount;
     }
-    private final List<Object> domainEvents = new ArrayList<>();
+
+    public boolean isWinnerAI(PlayerSymbol winner) {
+        return winner == PlayerSymbol.X
+                ? playerXType == PlayerType.AI
+                : playerOType == PlayerType.AI;
+    }
+
 
     protected void registerEvent(Object event) {
         domainEvents.add(event);
@@ -80,10 +96,7 @@ public class Game {
 
         if (board.hasWinner(nextToMove)) {
             status = (nextToMove == PlayerSymbol.X) ? GameStatus.X_WON : GameStatus.O_WON;
-            if (!winnerIsAi(nextToMove)) {
-                checkAchievements(nextToMove);
-            }
-
+            checkAchievements(nextToMove);
             return;
         }
 
@@ -95,10 +108,6 @@ public class Game {
         nextToMove = nextToMove.opponent();
     }
 
-    private boolean winnerIsAi(PlayerSymbol symbol) {
-        return (symbol == PlayerSymbol.X && playerXType == PlayerType.AI) ||
-                (symbol == PlayerSymbol.O && playerOType == PlayerType.AI);
-    }
 
     private void validateTurn(PlayerId player) {
         if (nextToMove == PlayerSymbol.X && !playerX.equals(player)) {
@@ -114,15 +123,19 @@ public class Game {
     }
 
     private void checkAchievements(PlayerSymbol winner) {
-        boolean quickWin = movesCount <= 4; // X win in <= 3 zetten per speler
-        if (quickWin) {
+        if (isWinnerAI(winner)) {
+            return;
+        }
+
+        if (movesCount <= 5) {
             registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.BLIKSEMSNEL));
         }
 
         if (board.isDiagonalWin(winner)) {
             registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.RIJ_VAN_DE_DAG));
         }
-        if (board.isFull()) {
+
+        if (board.countEmptySquares() == 0) {
             registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.LAATSTE_SECONDE));
         }
     }

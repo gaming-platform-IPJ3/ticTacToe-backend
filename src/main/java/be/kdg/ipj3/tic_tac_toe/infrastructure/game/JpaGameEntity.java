@@ -40,8 +40,17 @@ public class JpaGameEntity {
     @Column(name = "next_to_move", nullable = false)
     private PlayerSymbolEnum nextToMove;
 
+    @Column(nullable = false)
+    private String playerXType;
+
+    @Column(nullable = false)
+    private String playerOType;
+
+    @Column(nullable = false)
+    private int movesCount;
+
     public JpaGameEntity(UUID id, UUID playerXId, UUID playerOId, UUID sessionId,
-                         String boardState, GameStatusEnum status, PlayerSymbolEnum nextToMove, boolean isAiMode) {
+                         String boardState, GameStatusEnum status, PlayerSymbolEnum nextToMove, boolean isAiMode, String playerXType, String playerOType, int movesCount) {
         this.id = id;
         this.playerXId = playerXId;
         this.playerOId = playerOId;
@@ -50,11 +59,15 @@ public class JpaGameEntity {
         this.status = status;
         this.nextToMove = nextToMove;
         this.isAiMode = isAiMode;
+        this.playerXType = playerXType;
+        this.playerOType = playerOType;
+        this.movesCount = movesCount;
     }
 
-    public void updateState(String boardState, GameStatusEnum status, PlayerSymbolEnum nextToMove) {
+    public void updateState(String boardState, GameStatusEnum status, PlayerSymbolEnum nextToMove,int movesCount) {
         this.boardState = boardState;
         this.status = status;
         this.nextToMove = nextToMove;
+        this.movesCount = movesCount;
     }
 }

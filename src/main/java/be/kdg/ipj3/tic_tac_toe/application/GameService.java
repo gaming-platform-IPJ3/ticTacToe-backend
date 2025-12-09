@@ -2,11 +2,13 @@ package be.kdg.ipj3.tic_tac_toe.application;
 
 import be.kdg.ipj3.tic_tac_toe.api.*;
 import be.kdg.ipj3.tic_tac_toe.domain.board.Position;
+import be.kdg.ipj3.tic_tac_toe.domain.events.AchievementUnlockedEvent;
 import be.kdg.ipj3.tic_tac_toe.domain.game.*;
 import be.kdg.ipj3.tic_tac_toe.domain.player.Player;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerId;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
+import be.kdg.ipj3.tic_tac_toe.infrastructure.messaging.AchievementPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -21,10 +23,12 @@ public class GameService {
 
     private final GameRepository gameRepository;
     private final AiService aiService;
+    private final AchievementPublisher achievementPublisher;
 
-    public GameService(GameRepository gameRepository, AiService aiService) {
+    public GameService(GameRepository gameRepository, AiService aiService, AchievementPublisher achievementPublisher) {
         this.gameRepository = gameRepository;
         this.aiService = aiService;
+        this.achievementPublisher = achievementPublisher;
     }
 
     public Game createGame(Player x, Player o, SessionId sessionId) {
@@ -165,4 +169,26 @@ public class GameService {
         game.close();
         gameRepository.save(game);
     }
+    private void handleDomainEvents(Game game) {
+        for (Object event : game.getDomainEvents()) {
+            if (event instanceof AchievementUnlockedEvent achievementEvent) {
+
+                PlayerId winnerId =
+                        achievementEvent.winner() == PlayerSymbol.X ?
+                                game.getPlayerX() :
+                                game.getPlayerO();
+
+                Player winner = gameRepository.findById(winnerId);
+
+                if (winner.getType() != PlayerType.AI) {
+                    achievementPublisher.publish(achievementEvent);
+                    log.info("Published achievement event: {}", achievementEvent);
+                } else {
+                    log.info("Achievement ignored (AI winner): {}", achievementEvent);
+                }
+            }
+        }
+        game.clearDomainEvents();
+    }
+
 }
