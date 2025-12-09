@@ -84,7 +84,6 @@ public class GameService {
             AiMoveResponse move = aiService.requestAiMove(request);
 
 
-
             log.info("✅ AI chose move: bestmove= {}, row={}, col={}", move.best_move(), move.row(), move.col());
 
             PlayerId aiPlayerId = game.getNextToMove() == PlayerSymbol.O
@@ -169,26 +168,17 @@ public class GameService {
         game.close();
         gameRepository.save(game);
     }
+
     private void handleDomainEvents(Game game) {
         for (Object event : game.getDomainEvents()) {
             if (event instanceof AchievementUnlockedEvent achievementEvent) {
 
-                PlayerId winnerId =
-                        achievementEvent.winner() == PlayerSymbol.X ?
-                                game.getPlayerX() :
-                                game.getPlayerO();
-
-                Player winner = gameRepository.findById(winnerId);
-
-                if (winner.getType() != PlayerType.AI) {
-                    achievementPublisher.publish(achievementEvent);
-                    log.info("Published achievement event: {}", achievementEvent);
-                } else {
-                    log.info("Achievement ignored (AI winner): {}", achievementEvent);
-                }
+                achievementPublisher.publish(achievementEvent);
+                log.info("Published achievement event: {}", achievementEvent);
             }
         }
         game.clearDomainEvents();
-    }
 
+    }
 }
+

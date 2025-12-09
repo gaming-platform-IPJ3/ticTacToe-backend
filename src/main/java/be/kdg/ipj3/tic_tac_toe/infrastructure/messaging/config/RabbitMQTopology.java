@@ -9,28 +9,27 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitMQTopology {
-    // Exchange names
-        public static final String GAME_EVENTS_EXCHANGE = "game-events";
 
-        public static final String TIC_TAC_TOE_START_QUEUE = "tictactoe.game-start";
-        public static final String TIC_TAC_TOE_START_ROUTING = "tictactoe.game.start";
+    public static final String GAME_EVENTS_EXCHANGE = "game-events";
 
-        @Bean
-        TopicExchange gameEventsExchange() {
-            return new TopicExchange(GAME_EVENTS_EXCHANGE);
-        }
+    public static final String ACHIEVEMENT_QUEUE = "tictactoe.achievement-unlocked";
+    public static final String ACHIEVEMENT_ROUTING_KEY = "tictactoe.achievement.unlocked";
 
-        @Bean
-        Queue ticTacToeStartQueue() {
-            return new Queue(TIC_TAC_TOE_START_QUEUE, true);
-        }
+    @Bean
+    TopicExchange gameEventsExchange() {
+        return new TopicExchange(GAME_EVENTS_EXCHANGE);
+    }
 
-        @Bean
-        Binding ticTacToeStartBinding(Queue ticTacToeStartQueue,
-                                      TopicExchange gameEventsExchange) {
-            return BindingBuilder
-                    .bind(ticTacToeStartQueue)
-                    .to(gameEventsExchange)
-                    .with(TIC_TAC_TOE_START_ROUTING);
-        }
+    @Bean
+    Queue achievementQueue() {
+        return new Queue(ACHIEVEMENT_QUEUE, true);
+    }
+
+    @Bean
+    Binding achievementBinding(Queue achievementQueue, TopicExchange gameEventsExchange) {
+        return BindingBuilder
+                .bind(achievementQueue)
+                .to(gameEventsExchange)
+                .with(ACHIEVEMENT_ROUTING_KEY);
+    }
 }

@@ -1,5 +1,5 @@
 ### Create a new game vs AI
-POST http://localhost:8081/create-game-vs-ai
+POST http://localhost:8081/api/create-game-vs-ai
 Content-Type: application/json
 
 {
