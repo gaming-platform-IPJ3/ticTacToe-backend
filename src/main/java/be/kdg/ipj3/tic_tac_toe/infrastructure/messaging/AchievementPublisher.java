@@ -19,7 +19,7 @@ public class AchievementPublisher {
 
     public void publish(AchievementUnlockedEvent event) {
 
-        log.info("🏆 Publishing achievement event: {} for game {}", event.achievement().toString(), event.gameId().id());
+        log.info("Publishing achievement event: {} for game {}", event.achievement().toString(), event.gameId().id());
 
         rabbitTemplate.convertAndSend(
                 RabbitMQTopology.GAME_EVENTS_EXCHANGE,
@@ -27,7 +27,7 @@ public class AchievementPublisher {
                 event
         );
 
-        log.info("📨 Achievement event published successfully");
+        log.info("Achievement event published successfully");
     }
 }
 
