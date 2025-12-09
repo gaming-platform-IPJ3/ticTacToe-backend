@@ -3,6 +3,7 @@ package be.kdg.ipj3.tic_tac_toe.domain.game;
 import be.kdg.ipj3.tic_tac_toe.domain.board.Board;
 import be.kdg.ipj3.tic_tac_toe.domain.board.IllegalMoveException;
 import be.kdg.ipj3.tic_tac_toe.domain.board.Position;
+import be.kdg.ipj3.tic_tac_toe.domain.events.AchievementUnlockedEvent;
 import be.kdg.ipj3.tic_tac_toe.domain.player.Player;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerId;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
@@ -10,6 +11,9 @@ import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 @AggregateRoot
@@ -23,6 +27,9 @@ public class Game {
     private PlayerSymbol nextToMove;
     private SessionId sessionId;
     private final boolean isAiMode;
+    private int movesCount=0;
+    private final PlayerType playerXType;
+    private final PlayerType playerOType;
 
     public Game(Player playerX, Player playerO, SessionId sessionId) {
         this.id = new GameId(UUID.randomUUID());
@@ -47,6 +54,19 @@ public class Game {
         this.nextToMove = nextToMove;
         this.isAiMode = isAiMode;
     }
+    private final List<Object> domainEvents = new ArrayList<>();
+
+    protected void registerEvent(Object event) {
+        domainEvents.add(event);
+    }
+
+    public List<Object> getDomainEvents() {
+        return Collections.unmodifiableList(domainEvents);
+    }
+
+    public void clearDomainEvents() {
+        domainEvents.clear();
+    }
 
     public void makeMove(PlayerId player, Position pos) {
         if (status.isFinished()) {
@@ -56,9 +76,14 @@ public class Game {
         validateTurn(player);
 
         board = board.placeSymbol(nextToMove, pos);
+        movesCount++;
 
         if (board.hasWinner(nextToMove)) {
             status = (nextToMove == PlayerSymbol.X) ? GameStatus.X_WON : GameStatus.O_WON;
+            if (!winnerIsAi(nextToMove)) {
+                checkAchievements(nextToMove);
+            }
+
             return;
         }
 
@@ -68,6 +93,11 @@ public class Game {
         }
 
         nextToMove = nextToMove.opponent();
+    }
+
+    private boolean winnerIsAi(PlayerSymbol symbol) {
+        return (symbol == PlayerSymbol.X && playerXType == PlayerType.AI) ||
+                (symbol == PlayerSymbol.O && playerOType == PlayerType.AI);
     }
 
     private void validateTurn(PlayerId player) {
@@ -82,4 +112,19 @@ public class Game {
     public void close() {
         this.status = GameStatus.CANCELLED;
     }
+
+    private void checkAchievements(PlayerSymbol winner) {
+        boolean quickWin = movesCount <= 4; // X win in <= 3 zetten per speler
+        if (quickWin) {
+            registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.BLIKSEMSNEL));
+        }
+
+        if (board.isDiagonalWin(winner)) {
+            registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.RIJ_VAN_DE_DAG));
+        }
+        if (board.isFull()) {
+            registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.LAATSTE_SECONDE));
+        }
+    }
+
 }
