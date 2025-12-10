@@ -5,7 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
-import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -23,6 +22,9 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
 
     @Value("${game.frontend.url}")
     private String gameFrontendUrl;
+
+    @Value("${game.registration.api-key}")
+    private String apiKey;
 
     private final RestClient restClient;
 
@@ -66,6 +68,7 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
 
         restClient.post()
                 .uri(registrationEndpoint)
+                .header("X-API-Key", apiKey)
                 .body(registration)
                 .retrieve()
                 .toBodilessEntity();

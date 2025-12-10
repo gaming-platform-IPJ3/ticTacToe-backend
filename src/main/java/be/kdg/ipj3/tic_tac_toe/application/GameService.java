@@ -10,9 +10,7 @@ import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
 import be.kdg.ipj3.tic_tac_toe.infrastructure.messaging.AchievementPublisher;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.UUID;
@@ -67,7 +65,7 @@ public class GameService {
 
         game.makeMove(player, pos);
         gameRepository.save(game);
-
+        handleDomainEvents(game);
         log.info("✅ Human move saved: game={}, position=({},{})", id, pos.row(), pos.col());
 
         if (!game.getStatus().isFinished() && game.isAiMode()) {
