@@ -1,5 +1,5 @@
 ### Create a new game vs AI
-POST http://localhost:8081/create-game-vs-ai
+POST http://localhost:8081/api/create-game-vs-ai
 Content-Type: application/json
 
 {
@@ -56,3 +56,9 @@ Content-Type: application/json
   ],
   "currentPlayer": "-1"
 }
+
+###
+POST http://localhost:8180/realms/gameplatform/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=backend-order-client&client_secret=iHAR3glE5ELxwl0h5TVl5vgU7mXJkH8A2&username=owner&password=owner

@@ -4,6 +4,7 @@ import be.kdg.ipj3.tic_tac_toe.domain.game.Game;
 import be.kdg.ipj3.tic_tac_toe.domain.game.GameId;
 import be.kdg.ipj3.tic_tac_toe.domain.game.GameRepository;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerId;
+import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
 import be.kdg.ipj3.tic_tac_toe.infrastructure.game.GameStatusEnum;
 import be.kdg.ipj3.tic_tac_toe.infrastructure.game.JpaGameEntity;
 import be.kdg.ipj3.tic_tac_toe.infrastructure.game.JpaGameRepository;
@@ -46,14 +47,18 @@ public class DbGameRepository implements GameRepository {
                     boardState,
                     mapStatus(game.getStatus()),
                     mapSymbol(game.getNextToMove()),
-                    game.isAiMode()
+                    game.isAiMode(),
+                    game.getPlayerXType().name(),
+                    game.getPlayerOType().name(),
+                    game.getMovesCount()
             );
         } else {
             // Update existing
             entity.updateState(
                     boardState,
                     mapStatus(game.getStatus()),
-                    mapSymbol(game.getNextToMove())
+                    mapSymbol(game.getNextToMove()),
+                    game.getMovesCount()
             );
         }
 
@@ -162,7 +167,10 @@ public class DbGameRepository implements GameRepository {
                 board,
                 status,
                 nextToMove,
-                isAiMode
+                isAiMode,
+                PlayerType.valueOf(entity.getPlayerXType()),
+                PlayerType.valueOf(entity.getPlayerOType()),
+                entity.getMovesCount()
 
         );
     }

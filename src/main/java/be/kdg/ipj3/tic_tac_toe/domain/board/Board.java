@@ -14,6 +14,7 @@ public class Board {
     public static Board empty() {
         return new Board(new PlayerSymbol[3][3]);
     }
+
     public PlayerSymbol get(Position pos) {
         return cells[pos.row()][pos.col()];
     }
@@ -26,6 +27,7 @@ public class Board {
         copy[position.row()][position.col()] = symbol;
         return new Board(copy);
     }
+
     private PlayerSymbol[][] copyCells() {
         PlayerSymbol[][] copy = new PlayerSymbol[3][3];
         for (int r = 0; r < 3; r++) {
@@ -35,6 +37,7 @@ public class Board {
         }
         return copy;
     }
+
     public boolean isFull() {
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
@@ -43,6 +46,7 @@ public class Board {
         }
         return true;
     }
+
     public boolean hasWinner(PlayerSymbol symbol) {
 
         for (int r = 0; r < 3; r++) {
@@ -54,12 +58,34 @@ public class Board {
         }
 
 
-        return (cells[0][0] == symbol && cells[1][1] == symbol && cells[2][2] == symbol) ||
-                (cells[0][2] == symbol && cells[1][1] == symbol && cells[2][0] == symbol);
+        return isDiagonalWin(symbol);
     }
 
     public PlayerSymbol getSymbolAt(Position pos) {
         return cells[pos.row()][pos.col()];
+    }
+
+    public boolean isDiagonalWin(PlayerSymbol symbol) {
+        boolean mainDiagonal = cells[0][0] == symbol &&
+                cells[1][1] == symbol &&
+                cells[2][2] == symbol;
+
+        boolean antiDiagonal = cells[0][2] == symbol &&
+                cells[1][1] == symbol &&
+                cells[2][0] == symbol;
+
+        return mainDiagonal || antiDiagonal;
+    }
+    public int countEmptySquares() {
+        int count = 0;
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) {
+                if (cells[row][col] == null) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 }
 
