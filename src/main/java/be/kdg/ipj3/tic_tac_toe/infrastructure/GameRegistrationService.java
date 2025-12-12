@@ -1,6 +1,8 @@
 package be.kdg.ipj3.tic_tac_toe.infrastructure;
 
+import be.kdg.ipj3.tic_tac_toe.api.CreateAchievementRequestDto;
 import be.kdg.ipj3.tic_tac_toe.api.GameRegistrationDto;
+import be.kdg.ipj3.tic_tac_toe.domain.game.Achievement;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -39,6 +41,7 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
         new Thread(() -> {
             try {
                 registerWithPlatform();
+                registerAchievementsWithPlatform();
             } catch (Exception e) {
                 log.warn("⚠️  Could not register with platform: {}", e.getMessage());
                 log.warn("⚠️  Game will run independently. Platform features may be unavailable.");
@@ -77,4 +80,30 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
         log.info("   Game ID: {}", registration.getId());
         log.info("   URL that platform will use: {}", registration.getFrontendUrl());
     }
+
+    private void registerAchievementsWithPlatform() {
+        String endpoint = platformUrl + "/api/achievement/register";
+
+        for (Achievement achievement : Achievement.values()) {
+
+            CreateAchievementRequestDto request =
+                    new CreateAchievementRequestDto(
+                            "Tic Tac Toe",
+                            achievement.name(),
+                            achievement.getDescription()
+                    );
+
+            log.info("Registering achievement: {}", achievement.name());
+
+            restClient.post()
+                    .uri(endpoint)
+                    .header("X-API-Key", apiKey)
+                    .body(request)
+                    .retrieve()
+                    .toBodilessEntity();
+        }
+
+        log.info("✅ All achievements registered with platform");
+    }
+
 }

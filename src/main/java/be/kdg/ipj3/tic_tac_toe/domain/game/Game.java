@@ -122,21 +122,24 @@ public class Game {
         this.status = GameStatus.CANCELLED;
     }
 
-    private void checkAchievements(PlayerSymbol winner) {
-        if (isWinnerAI(winner)) {
+    private void checkAchievements(PlayerSymbol winnerSymbol) {
+        PlayerId winner = winnerSymbol == PlayerSymbol.X ? playerX : playerO;
+
+        if ((winnerSymbol == PlayerSymbol.X && playerXType == PlayerType.AI) ||
+                (winnerSymbol == PlayerSymbol.O && playerOType == PlayerType.AI)) {
             return;
         }
 
         if (movesCount <= 5) {
-            registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.BLIKSEMSNEL));
+            registerEvent(new AchievementUnlockedEvent(id.id(), winner.id(), Achievement.BLIKSEMSNEL));
         }
 
-        if (board.isDiagonalWin(winner)) {
-            registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.RIJ_VAN_DE_DAG));
+        if (board.isDiagonalWin(winnerSymbol)) {
+            registerEvent(new AchievementUnlockedEvent(id.id(), winner.id(), Achievement.RIJ_VAN_DE_DAG));
         }
 
         if (board.countEmptySquares() == 0) {
-            registerEvent(new AchievementUnlockedEvent(id, winner, Achievement.LAATSTE_SECONDE));
+            registerEvent(new AchievementUnlockedEvent(id.id(), winner.id(), Achievement.LAATSTE_SECONDE));
         }
     }
 
