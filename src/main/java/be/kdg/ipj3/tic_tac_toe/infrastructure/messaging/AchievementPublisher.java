@@ -1,5 +1,6 @@
 package be.kdg.ipj3.tic_tac_toe.infrastructure.messaging;
 
+import be.kdg.ipj3.tic_tac_toe.api.AchievementUnlockedMessage;
 import be.kdg.ipj3.tic_tac_toe.domain.events.AchievementUnlockedEvent;
 import be.kdg.ipj3.tic_tac_toe.infrastructure.messaging.config.RabbitMQTopology;
 import org.slf4j.Logger;
@@ -17,14 +18,14 @@ public class AchievementPublisher {
     }
 
 
-    public void publish(AchievementUnlockedEvent event) {
+    public void publish(AchievementUnlockedMessage message) {
 
-        log.info("Publishing achievement event: {} for game {}", event.achievement().toString(), event.gameId());
+        log.info("Publishing achievement event: {} for game {}", message.achievementCode(), message.gameName());
 
         rabbitTemplate.convertAndSend(
                 RabbitMQTopology.GAME_EVENTS_EXCHANGE,
                 RabbitMQTopology.ACHIEVEMENT_ROUTING_KEY,
-                event
+                message
         );
 
         log.info("Achievement event published successfully");

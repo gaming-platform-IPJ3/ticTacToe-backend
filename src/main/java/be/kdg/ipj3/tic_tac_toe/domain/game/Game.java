@@ -11,6 +11,7 @@ import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -131,15 +132,15 @@ public class Game {
         }
 
         if (movesCount <= 5) {
-            registerEvent(new AchievementUnlockedEvent(id.id(), winner.id(), Achievement.BLIKSEMSNEL));
+            registerEvent(new AchievementUnlockedEvent(sessionId.id(), winner.id(), Achievement.BLIKSEMSNEL, LocalDateTime.now()));
         }
 
         if (board.isDiagonalWin(winnerSymbol)) {
-            registerEvent(new AchievementUnlockedEvent(id.id(), winner.id(), Achievement.RIJ_VAN_DE_DAG));
+            registerEvent(new AchievementUnlockedEvent(sessionId.id(), winner.id(), Achievement.RIJ_VAN_DE_DAG, LocalDateTime.now()));
         }
 
         if (board.countEmptySquares() == 0) {
-            registerEvent(new AchievementUnlockedEvent(id.id(), winner.id(), Achievement.LAATSTE_SECONDE));
+            registerEvent(new AchievementUnlockedEvent(sessionId.id(), winner.id(), Achievement.LAATSTE_SECONDE, LocalDateTime.now()));
         }
     }
 
