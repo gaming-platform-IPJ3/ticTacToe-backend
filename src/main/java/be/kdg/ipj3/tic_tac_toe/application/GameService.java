@@ -10,6 +10,7 @@ import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
 import be.kdg.ipj3.tic_tac_toe.infrastructure.messaging.AchievementPublisher;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -22,6 +23,8 @@ public class GameService {
     private final GameRepository gameRepository;
     private final AiService aiService;
     private final AchievementPublisher achievementPublisher;
+    @Value("${game.name}")
+    private String gameName;
 
     public GameService(GameRepository gameRepository, AiService aiService, AchievementPublisher achievementPublisher) {
         this.gameRepository = gameRepository;
@@ -31,13 +34,13 @@ public class GameService {
 
     public Game createGame(Player x, Player o, SessionId sessionId) {
         var existingGames = gameRepository.findBySessionIdAndPlayerId(
-                sessionId.uuid(),
+                sessionId.id(),
                 x.getId().id()
         );
 
         existingGames.ifPresent(existingGame -> {
             if (!existingGame.getStatus().isFinished()) {
-                log.info("🔄 Closing existing active game for session {}", sessionId.uuid());
+                log.info("🔄 Closing existing active game for session {}", sessionId.id());
                 existingGame.close();
                 gameRepository.save(existingGame);
             }
@@ -169,14 +172,22 @@ public class GameService {
 
     private void handleDomainEvents(Game game) {
         for (Object event : game.getDomainEvents()) {
-            if (event instanceof AchievementUnlockedEvent achievementEvent) {
 
-                achievementPublisher.publish(achievementEvent);
-                log.info("Published achievement event: {}", achievementEvent);
+            if (event instanceof AchievementUnlockedEvent domainEvent) {
+
+                var message = new AchievementUnlockedMessage(
+                        gameName,
+                        domainEvent.sessionId(),
+                        domainEvent.winner(),
+                        domainEvent.achievement().name(),
+                        domainEvent.unlockedAt()
+                );
+
+                achievementPublisher.publish(message);
+                log.info("Published achievement message: {}", message);
             }
         }
         game.clearDomainEvents();
-
     }
 }
 

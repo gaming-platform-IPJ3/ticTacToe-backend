@@ -43,7 +43,7 @@ public class DbGameRepository implements GameRepository {
                     game.getId().id(),
                     game.getPlayerX().id(),
                     game.getPlayerO().id(),
-                    game.getSessionId().uuid(),
+                    game.getSessionId().id(),
                     boardState,
                     mapStatus(game.getStatus()),
                     mapSymbol(game.getNextToMove()),
