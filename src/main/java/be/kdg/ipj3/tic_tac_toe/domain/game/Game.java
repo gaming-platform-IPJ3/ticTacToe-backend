@@ -9,6 +9,7 @@ import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerId;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 
 import java.time.LocalDateTime;
@@ -19,12 +20,13 @@ import java.util.UUID;
 
 @AggregateRoot
 @Getter
+@Slf4j
 public class Game {
     private GameId id;
     private final PlayerId playerX;
-    private final PlayerId playerO;
+    private PlayerId playerO;
     private final PlayerType playerXType;
-    private final PlayerType playerOType;
+    private PlayerType playerOType;
     private Board board;
     private GameStatus status;
     private PlayerSymbol nextToMove;
@@ -47,7 +49,6 @@ public class Game {
         this.nextToMove = PlayerSymbol.X;
         this.sessionId = sessionId;
         this.isAiMode = playerO.getType() == PlayerType.AI || playerX.getType() == PlayerType.AI;
-
     }
 
     public Game(GameId id, PlayerId playerX, PlayerId playerO, SessionId sessionId,
@@ -70,6 +71,21 @@ public class Game {
         return winner == PlayerSymbol.X
                 ? playerXType == PlayerType.AI
                 : playerOType == PlayerType.AI;
+    }
+
+    public void setPlayerO(PlayerId newPlayerO, PlayerType type) {
+        if (this.playerOType != PlayerType.HUMAN || this.isAiMode) {
+            throw new IllegalStateException("Cannot change player O in this game mode");
+        }
+
+        // Only allow setting player O once at game start
+        if (this.movesCount > 0) {
+            throw new IllegalStateException("Cannot change player O after game has started");
+        }
+
+        this.playerO = newPlayerO;
+        this.playerOType = type;
+        log.info("✅ Player O set for online game: {}", newPlayerO.id());
     }
 
 
@@ -143,5 +159,7 @@ public class Game {
             registerEvent(new AchievementUnlockedEvent(sessionId.id(), winner.id(), Achievement.LAATSTE_SECONDE, LocalDateTime.now()));
         }
     }
+
+
 
 }

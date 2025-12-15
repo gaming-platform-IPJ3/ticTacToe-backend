@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -14,10 +16,11 @@ public class GameRegistrationDto {
     private String name;
     private String category;
     private String players;
-    private String image;
+    private String imageUrl;
     private String description;
     private String backendUrl;
     private String frontendUrl;
+    private BigDecimal price;
     private boolean hasAiMode;
 }
 //aanpassen naar record

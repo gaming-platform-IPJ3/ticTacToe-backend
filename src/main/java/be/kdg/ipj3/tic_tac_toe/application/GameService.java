@@ -189,5 +189,40 @@ public class GameService {
         }
         game.clearDomainEvents();
     }
+
+    // Add this method to GameService.java
+
+    public Game createGameOnline(Player x, Player o, SessionId sessionId) {
+        // Check for existing active games for this session
+        var existingGames = gameRepository.findBySessionIdAndPlayerId(
+                sessionId.id(),
+                x.getId().id()
+        );
+
+        existingGames.ifPresent(existingGame -> {
+            if (!existingGame.getStatus().isFinished()) {
+                log.info("🔄 Closing existing active game for session {}", sessionId.id());
+                existingGame.close();
+                gameRepository.save(existingGame);
+            }
+        });
+
+        // Create online game (both players are HUMAN)
+        Game game = new Game(x, o, sessionId);
+        gameRepository.save(game);
+
+        log.info("✅ Online game created: id={}, playerX={}, playerO={}",
+                game.getId().id(), x.getId().id(), o.getId().id());
+
+        return game;
+    }
+
+    public Game getGameBySessionId(UUID sessionId) {
+        Game game = gameRepository.findBySessionId(new SessionId(sessionId));
+        if (game == null) {
+            throw new IllegalArgumentException("Game not found for session: " + sessionId);
+        }
+        return game;
+    }
 }
 

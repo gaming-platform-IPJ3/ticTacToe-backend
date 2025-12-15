@@ -79,6 +79,13 @@ public class DbGameRepository implements GameRepository {
                 .map(this::toDomain);
     }
 
+    @Override
+    public Game findBySessionId(SessionId sessionId) {
+        return jpaRepository.findBySessionId(sessionId.id())
+                .map(this::toDomain)
+                .orElse(null);
+    }
+
 
     // Helper: Encode board to string
     private String encodeBoardState(Board board) {
