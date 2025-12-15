@@ -10,4 +10,6 @@ public interface GameRepository {
     void save(Game game);
     Game findById(GameId id);
     Optional<Game> findBySessionIdAndPlayerId(UUID sessionId, UUID playerId);
+
+    Game findBySessionId(SessionId sessionId);
 }

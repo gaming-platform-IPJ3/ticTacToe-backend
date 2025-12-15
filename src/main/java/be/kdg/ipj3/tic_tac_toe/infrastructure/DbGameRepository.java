@@ -31,14 +31,12 @@ public class DbGameRepository implements GameRepository {
 
     @Override
     public void save(Game game) {
-        // Convert Board to string: "1,0,-1,0,1,0,0,-1,0"
         String boardState = encodeBoardState(game.getBoard());
 
         JpaGameEntity entity = jpaRepository.findById(game.getId().id())
                 .orElse(null);
 
         if (entity == null) {
-            // New game
             entity = new JpaGameEntity(
                     game.getId().id(),
                     game.getPlayerX().id(),
@@ -53,7 +51,6 @@ public class DbGameRepository implements GameRepository {
                     game.getMovesCount()
             );
         } else {
-            // Update existing
             entity.updateState(
                     boardState,
                     mapStatus(game.getStatus()),
@@ -79,8 +76,14 @@ public class DbGameRepository implements GameRepository {
                 .map(this::toDomain);
     }
 
+    @Override
+    public Game findBySessionId(SessionId sessionId) {
+        return jpaRepository.findBySessionId(sessionId.id())
+                .map(this::toDomain)
+                .orElse(null);
+    }
 
-    // Helper: Encode board to string
+
     private String encodeBoardState(Board board) {
         StringBuilder sb = new StringBuilder();
         for (int r = 0; r < 3; r++) {
@@ -96,12 +99,10 @@ public class DbGameRepository implements GameRepository {
         return sb.toString();
     }
 
-    // Helper: Decode board from string
     private Board decodeBoardState(String boardState) {
         String[] values = boardState.split(",");
         int index = 0;
 
-        // Create mutable array for building board
         PlayerSymbol[][] cells = new PlayerSymbol[3][3];
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
@@ -122,7 +123,6 @@ public class DbGameRepository implements GameRepository {
         return board;
     }
 
-    // Helper: Convert domain to entity enums
     private GameStatusEnum mapStatus(GameStatus status) {
         return switch (status) {
             case IN_PROGRESS -> GameStatusEnum.IN_PROGRESS;
@@ -137,7 +137,6 @@ public class DbGameRepository implements GameRepository {
         return symbol == PlayerSymbol.X ? PlayerSymbolEnum.X : PlayerSymbolEnum.O;
     }
 
-    // Helper: Convert entity to domain
     private GameStatus mapStatus(GameStatusEnum status) {
         return switch (status) {
             case IN_PROGRESS -> GameStatus.IN_PROGRESS;

@@ -10,6 +10,7 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Component
@@ -57,10 +58,11 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
                 .name("Tic Tac Toe")
                 .category("Strategy")
                 .players("2")
-                .image("https://upload.wikimedia.org/wikipedia/commons/3/32/Tic_tac_toe.svg")
+                .imageUrl("https://upload.wikimedia.org/wikipedia/commons/3/32/Tic_tac_toe.svg")
                 .description("Classic 3x3 grid game where players try to get three in a row")
                 .backendUrl(gameBackendUrl)
                 .frontendUrl(gameFrontendUrl)
+                .price(new BigDecimal(67.67))
                 .hasAiMode(true)
                 .build();
 

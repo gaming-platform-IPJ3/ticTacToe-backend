@@ -14,7 +14,6 @@ public class Player {
         this.type = type;
     }
 
-    //tijdelijk
     public Player(PlayerId id) {
         this.id = id;
     }

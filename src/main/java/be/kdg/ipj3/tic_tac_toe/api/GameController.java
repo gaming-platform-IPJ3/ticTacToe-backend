@@ -31,6 +31,17 @@ public class GameController {
         return ResponseEntity.ok(GameDto.from(game));
     }
 
+    @GetMapping("/game/by-session/{sessionId}")
+    public ResponseEntity<GameDto> getGameBySession(@PathVariable UUID sessionId) {
+        try {
+            Game game = gameService.getGameBySessionId(sessionId);
+            return ResponseEntity.ok(GameDto.from(game));
+        } catch (IllegalArgumentException e) {
+            log.warn("No game found for session: {}", sessionId);
+            return ResponseEntity.notFound().build();
+        }
+    }
+
     @PostMapping("/create-game-vs-ai")
     public ResponseEntity<Map<String, String>> createGameVsAi(@RequestBody CreateGameDtoVsAi request) {
         UUID sessionId = request.getSessionIdAsUuid();
@@ -56,8 +67,8 @@ public class GameController {
             );
 
             Player o = new Player(
-                    new PlayerId(UUID.randomUUID()),
-                    "LocalPlayer2",
+                    new PlayerId(playerIdUuid),
+                    request.playerName(),
                     PlayerType.HUMAN
             );
 
@@ -76,6 +87,48 @@ public class GameController {
             return ResponseEntity.badRequest().build();
         } catch (Exception e) {
             log.error("❌ Failed to create local game", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
+    @PostMapping("/create-game-online")
+    public ResponseEntity<Map<String, String>> createGameOnline(@RequestBody CreateOnlineGameRequest request) {
+
+        try {
+            UUID sessionIdUuid = request.getSessionIdAsUuid();
+            UUID playerXId = request.getPlayerXIdAsUuid();
+            UUID playerOId = request.getPlayerOIdAsUuid();
+
+            log.info("🌐 Creating online game for session: {}", sessionIdUuid);
+            log.info("👥 Players - X: {}, O: {}", playerXId, playerOId);
+
+            Player x = new Player(
+                    new PlayerId(playerXId),
+                    "Player X",
+                    PlayerType.HUMAN
+            );
+
+            Player o = new Player(
+                    new PlayerId(playerOId),
+                    "Player O",
+                    PlayerType.HUMAN
+            );
+
+            Game game = gameService.createGameOnline(x, o, new SessionId(sessionIdUuid));
+
+            log.info("✅ Online game created successfully: {}", game.getId().id());
+
+            return ResponseEntity.ok(Map.of(
+                    "gameId", game.getId().id().toString(),
+                    "playerXId", x.getId().id().toString(),
+                    "playerOId", o.getId().id().toString(),
+                    "sessionId", sessionIdUuid.toString()
+            ));
+        } catch (IllegalArgumentException e) {
+            log.error("❌ Invalid UUID format: {}", e.getMessage());
+            return ResponseEntity.badRequest().build();
+        } catch (Exception e) {
+            log.error("❌ Failed to create online game", e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -105,7 +158,5 @@ public class GameController {
     public void closeGame(@PathVariable String id) {
         gameService.closeGame(UUID.fromString(id));
     }
-
-
 
 }
