@@ -78,7 +78,6 @@ public class Game {
             throw new IllegalStateException("Cannot change player O in this game mode");
         }
 
-        // Only allow setting player O once at game start
         if (this.movesCount > 0) {
             throw new IllegalStateException("Cannot change player O after game has started");
         }

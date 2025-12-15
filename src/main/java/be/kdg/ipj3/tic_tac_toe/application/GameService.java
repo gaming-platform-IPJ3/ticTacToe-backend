@@ -190,10 +190,8 @@ public class GameService {
         game.clearDomainEvents();
     }
 
-    // Add this method to GameService.java
 
     public Game createGameOnline(Player x, Player o, SessionId sessionId) {
-        // Check for existing active games for this session
         var existingGames = gameRepository.findBySessionIdAndPlayerId(
                 sessionId.id(),
                 x.getId().id()
@@ -207,7 +205,6 @@ public class GameService {
             }
         });
 
-        // Create online game (both players are HUMAN)
         Game game = new Game(x, o, sessionId);
         gameRepository.save(game);
 
