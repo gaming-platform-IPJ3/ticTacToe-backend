@@ -4,13 +4,16 @@ import be.kdg.ipj3.tic_tac_toe.domain.board.Position;
 import be.kdg.ipj3.tic_tac_toe.domain.game.Game;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
 
+import java.util.UUID;
+
 public record GameDto(
+        UUID gameId,
         int[][] board,
         int player,
         String status,
         int winner,
-        String playerXId,
-        String playerOId
+        UUID playerXId,
+        UUID playerOId
 ) {
     public static GameDto from(Game game) {
         int[][] grid = new int[3][3];
@@ -33,12 +36,13 @@ public record GameDto(
         };
 
         return new GameDto(
+                game.getId().id(),
                 grid,
                 currentPlayer,
                 game.getStatus().name(),
                 winnerEncoded,
-                game.getPlayerX().id().toString(),
-                game.getPlayerO().id().toString()
+                game.getPlayerX().id(),
+                game.getPlayerO().id()
         );
     }
 }
