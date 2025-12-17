@@ -92,7 +92,8 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
                     new CreateAchievementRequestDto(
                             "Tic Tac Toe",
                             achievement.name(),
-                            achievement.getDescription()
+                            achievement.getDescription(),
+                            achievement.getPoints()
                     );
 
             log.info("Registering achievement: {}", achievement.name());
