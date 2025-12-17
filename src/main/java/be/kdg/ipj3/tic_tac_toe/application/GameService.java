@@ -8,6 +8,7 @@ import be.kdg.ipj3.tic_tac_toe.domain.player.Player;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerId;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerSymbol;
 import be.kdg.ipj3.tic_tac_toe.domain.player.PlayerType;
+import be.kdg.ipj3.tic_tac_toe.infrastructure.PlatformClient;
 import be.kdg.ipj3.tic_tac_toe.infrastructure.messaging.AchievementPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,14 +25,16 @@ public class GameService {
     private final GameRepository gameRepository;
     private final AiService aiService;
     private final AchievementPublisher achievementPublisher;
+    private final PlatformClient platform;
 
     @Value("${game.name}")
     private String gameName;
 
-    public GameService(GameRepository gameRepository, AiService aiService, AchievementPublisher achievementPublisher) {
+    public GameService(GameRepository gameRepository, AiService aiService, AchievementPublisher achievementPublisher, PlatformClient platform) {
         this.gameRepository = gameRepository;
         this.aiService = aiService;
         this.achievementPublisher = achievementPublisher;
+        this.platform = platform;
     }
 
     public Game createGame(Player playerX, Player playerO, SessionId sessionId) {
@@ -104,7 +107,7 @@ public class GameService {
             log.warn("Cannot close game - game not found: {}", id);
             return;
         }
-
+        platform.closeSession(game.getSessionId().id());
         game.close();
         gameRepository.save(game);
         log.info("🔒 Game closed: {}", id);
