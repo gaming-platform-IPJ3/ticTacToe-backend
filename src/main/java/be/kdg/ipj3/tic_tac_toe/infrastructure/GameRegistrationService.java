@@ -29,6 +29,9 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
     @Value("${game.registration.api-key}")
     private String apiKey;
 
+    @Value("${platform.registration.retry.interval:5000}")
+    private long retryInterval;
+
     private final RestClient restClient;
 
     public GameRegistrationService(RestClient.Builder builder) {
@@ -38,21 +41,46 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
     @Override
     public void onApplicationEvent(ApplicationReadyEvent event) {
         log.info("Application ready - attempting to register with platform...");
+        log.info("Platform URL: {}", platformUrl);
+        log.info("Game Backend URL: {}", gameBackendUrl);
+        log.info("Game Frontend URL: {}", gameFrontendUrl);
 
         new Thread(() -> {
-            try {
-                registerWithPlatform();
-                registerAchievementsWithPlatform();
-            } catch (Exception e) {
-                log.warn("⚠️  Could not register with platform: {}", e.getMessage());
-                log.warn("⚠️  Game will run independently. Platform features may be unavailable.");
-                log.debug("Registration error details", e);
+            int maxRetries = 10;
+            int attempt = 0;
+
+            while (attempt < maxRetries) {
+                attempt++;
+                try {
+                    log.info("📡 Registration attempt {}/{}", attempt, maxRetries);
+                    registerWithPlatform();
+                    registerAchievementsWithPlatform();
+                    log.info("✅ Successfully registered with platform!");
+                    return; // Success - exit thread
+                } catch (Exception e) {
+                    log.warn("⚠️  Registration attempt {}/{} failed: {}", attempt, maxRetries, e.getMessage());
+
+                    if (attempt >= maxRetries) {
+                        log.error("❌ Failed to register after {} attempts", maxRetries);
+                        log.error("⚠️  Game will run independently. Platform features may be unavailable.");
+                        log.debug("Registration error details", e);
+                        return;
+                    }
+
+                    try {
+                        log.info("⏳ Waiting {}ms before retry...", retryInterval);
+                        Thread.sleep(retryInterval);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        log.error("Registration retry interrupted", ie);
+                        return;
+                    }
+                }
             }
         }).start();
     }
 
     private void registerWithPlatform() {
-
         GameRegistrationDto registration = GameRegistrationDto.builder()
                 .id(UUID.randomUUID().toString())
                 .name("Tic Tac Toe")
@@ -87,7 +115,6 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
         String endpoint = platformUrl + "/api/achievement/register";
 
         for (Achievement achievement : Achievement.values()) {
-
             CreateAchievementRequestDto request =
                     new CreateAchievementRequestDto(
                             "Tic Tac Toe",
@@ -108,5 +135,4 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
 
         log.info("✅ All achievements registered with platform");
     }
-
 }
