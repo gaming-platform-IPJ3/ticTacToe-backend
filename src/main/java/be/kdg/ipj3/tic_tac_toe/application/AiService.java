@@ -3,28 +3,36 @@ package be.kdg.ipj3.tic_tac_toe.application;
 import be.kdg.ipj3.tic_tac_toe.api.AiMoveResponse;
 import be.kdg.ipj3.tic_tac_toe.api.AiRequest;
 import be.kdg.ipj3.tic_tac_toe.api.AiRequestToString;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 @Service
 public class AiService {
+    private static final Logger log = LoggerFactory.getLogger(AiService.class);
 
     private final RestClient restClient;
 
-    private static final String AI_URL = "http://localhost:8000/api/tictactoe";
-
-    public AiService(RestClient.Builder restClientBuilder) {
+    public AiService(RestClient.Builder restClientBuilder,
+                     @Value("${ai.service.url}") String aiServiceUrl) {
+        log.info("🤖 AI Service configured with URL: {}", aiServiceUrl);
         this.restClient = restClientBuilder
-                .baseUrl(AI_URL)
+                .baseUrl(aiServiceUrl)
                 .build();
     }
 
     public AiMoveResponse requestAiMove(AiRequest request) {
         AiRequestToString simple = convertToSimpleRequest(request);
 
+        log.debug("📤 Sending AI request: {}", simple);
+
         return restClient.post()
                 .uri("/ai-move")
-                .body(simple)
+                .contentType(MediaType.APPLICATION_JSON)  // Zet Content-Type header
+                .body(simple)                              // VOEG DE BODY TOE!
                 .retrieve()
                 .body(AiMoveResponse.class);
     }
