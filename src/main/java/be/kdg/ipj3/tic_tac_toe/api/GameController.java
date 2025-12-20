@@ -140,6 +140,43 @@ public class GameController {
         return ResponseEntity.noContent().build();
     }
 
+
+    @PostMapping("/game/{id}/vote/play-again")
+    public ResponseEntity<VotingStatusDto> votePlayAgain(
+            @PathVariable UUID id,
+            @RequestBody VoteRequest request
+    ) {
+        log.info("✅ Vote PLAY_AGAIN received: game={}, player={}", id, request.playerId());
+        gameService.votePlayAgain(id, request.playerId());
+
+        GameService.GameVotingInfo info = gameService.getVotingInfo(id);
+        return ResponseEntity.ok(new VotingStatusDto(
+                info.playAgainCount(),
+                info.anyPlayerLeft(),
+                info.newGameId() != null ? info.newGameId().toString() : null
+        ));
+    }
+
+    @PostMapping("/game/{id}/vote/leave")
+    public ResponseEntity<Void> voteLeave(
+            @PathVariable UUID id,
+            @RequestBody VoteRequest request
+    ) {
+        log.info("❌ Vote LEAVE received: game={}, player={}", id, request.playerId());
+        gameService.voteLeave(id, request.playerId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/game/{id}/voting-status")
+    public ResponseEntity<VotingStatusDto> getVotingStatus(@PathVariable UUID id) {
+        GameService.GameVotingInfo info = gameService.getVotingInfo(id);
+        return ResponseEntity.ok(new VotingStatusDto(
+                info.playAgainCount(),
+                info.anyPlayerLeft(),
+                info.newGameId() != null ? info.newGameId().toString() : null
+        ));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
         log.error("❌ Invalid request: {}", ex.getMessage());
@@ -157,4 +194,6 @@ public class GameController {
     }
 
     record ErrorResponse(String message) {}
+    record VoteRequest(UUID playerId) {}
+    record VotingStatusDto(int playAgainCount, boolean anyPlayerLeft, String newGameId) {}
 }
