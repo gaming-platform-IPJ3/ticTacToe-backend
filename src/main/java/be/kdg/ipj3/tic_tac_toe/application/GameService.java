@@ -15,8 +15,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -26,6 +28,10 @@ public class GameService {
     private final AiService aiService;
     private final AchievementPublisher achievementPublisher;
     private final PlatformClient platform;
+
+    private final Map<UUID, GameVotingState> votingStates = new ConcurrentHashMap<>();
+
+    private final Map<UUID, UUID> rematchGameIds = new ConcurrentHashMap<>();
 
     @Value("${game.name}")
     private String gameName;
@@ -48,7 +54,6 @@ public class GameService {
 
         return game;
     }
-
 
     public Game createGameOnline(Player playerX, Player playerO, SessionId sessionId) {
         Game existingGame = gameRepository.findBySessionId(sessionId);
@@ -107,11 +112,84 @@ public class GameService {
             log.warn("Cannot close game - game not found: {}", id);
             return;
         }
+
         platform.closeSession(game.getSessionId().id());
         game.close();
         gameRepository.save(game);
+
+        votingStates.remove(id);
+        rematchGameIds.remove(id);
+
         log.info("🔒 Game closed: {}", id);
     }
+
+
+    public void votePlayAgain(UUID gameId, UUID playerId) {
+        GameVotingState state = votingStates.computeIfAbsent(gameId, k -> new GameVotingState());
+        state.votePlayAgain(playerId);
+
+        log.info("✅ Player {} voted PLAY_AGAIN for game {} ({}/2)",
+                playerId, gameId, state.getPlayAgainCount());
+
+        if (state.bothPlayersVotedPlayAgain()) {
+            log.info("🎮 Both players voted PLAY_AGAIN! Creating rematch...");
+            try {
+                Game oldGame = getGame(gameId);
+                UUID newGameId = createRematchGame(oldGame);
+                rematchGameIds.put(gameId, newGameId);
+                log.info("✅ Rematch created: old={}, new={}", gameId, newGameId);
+            } catch (Exception e) {
+                log.error("Failed to create rematch", e);
+            }
+        }
+    }
+
+    public void voteLeave(UUID gameId, UUID playerId) {
+        GameVotingState state = votingStates.computeIfAbsent(gameId, k -> new GameVotingState());
+        state.voteLeave(playerId);
+
+        log.info("❌ Player {} voted LEAVE for game {}", playerId, gameId);
+
+        closeGame(gameId);
+    }
+
+    public GameVotingInfo getVotingInfo(UUID gameId) {
+        GameVotingState state = votingStates.get(gameId);
+        UUID newGameId = rematchGameIds.get(gameId);
+
+        if (state == null) {
+            return new GameVotingInfo(0, false, newGameId);
+        }
+
+        return new GameVotingInfo(
+                state.getPlayAgainCount(),
+                state.anyPlayerVotedLeave(),
+                newGameId
+        );
+    }
+
+    private UUID createRematchGame(Game previousGame) {
+        Player playerX = new Player(
+                previousGame.getPlayerX(),
+                "Player X",
+                PlayerType.HUMAN
+        );
+
+        Player playerO = new Player(
+                previousGame.getPlayerO(),
+                "Player O",
+                PlayerType.HUMAN
+        );
+
+        Game newGame = new Game(playerX, playerO, previousGame.getSessionId());
+        gameRepository.save(newGame);
+
+        log.info("🔄 Rematch game created: old={}, new={}",
+                previousGame.getId().id(), newGame.getId().id());
+
+        return newGame.getId().id();
+    }
+
 
     private void closeExistingActiveGames(SessionId sessionId, PlayerId playerId) {
         Optional<Game> existingGame = gameRepository.findBySessionIdAndPlayerId(
@@ -253,4 +331,6 @@ public class GameService {
         }
         game.clearDomainEvents();
     }
+
+    public record GameVotingInfo(int playAgainCount, boolean anyPlayerLeft, UUID newGameId) {}
 }
