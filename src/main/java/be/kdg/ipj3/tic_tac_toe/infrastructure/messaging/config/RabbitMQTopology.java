@@ -12,7 +12,6 @@ public class RabbitMQTopology {
 
     public static final String GAME_EVENTS_EXCHANGE = "game-events";
 
-    public static final String ACHIEVEMENT_QUEUE = "tictactoe.achievement-unlocked";
     public static final String ACHIEVEMENT_ROUTING_KEY = "tictactoe.achievement.unlocked";
 
     @Bean
@@ -20,16 +19,4 @@ public class RabbitMQTopology {
         return new TopicExchange(GAME_EVENTS_EXCHANGE);
     }
 
-    @Bean
-    Queue achievementQueue() {
-        return new Queue(ACHIEVEMENT_QUEUE, true);
-    }
-
-    @Bean
-    Binding achievementBinding(Queue achievementQueue, TopicExchange gameEventsExchange) {
-        return BindingBuilder
-                .bind(achievementQueue)
-                .to(gameEventsExchange)
-                .with(ACHIEVEMENT_ROUTING_KEY);
-    }
 }
