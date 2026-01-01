@@ -12,7 +12,6 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 public class GameRegistrationDto {
-    private String id;
     private String name;
     private String category;
     private String players;

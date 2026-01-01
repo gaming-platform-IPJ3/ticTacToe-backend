@@ -82,7 +82,6 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
 
     private void registerWithPlatform() {
         GameRegistrationDto registration = GameRegistrationDto.builder()
-                .id(UUID.randomUUID().toString())
                 .name("Tic Tac Toe")
                 .category("Strategy")
                 .players("2")
@@ -106,8 +105,7 @@ public class GameRegistrationService implements ApplicationListener<ApplicationR
                 .retrieve()
                 .toBodilessEntity();
 
-        log.info("✅ Successfully registered Tic-Tac-Toe with platform");
-        log.info("   Game ID: {}", registration.getId());
+        log.info("✅ Successfully registered Tic-Tac-Toe with platformz");
         log.info("   URL that platform will use: {}", registration.getFrontendUrl());
     }
 
